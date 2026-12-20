@@ -167,6 +167,40 @@ test("resubmitting an existing sitemap is a no-op, not a change", async () => {
   assert.match(output.note, /no-op/);
 });
 
+test("removing a listed sitemap sends one DELETE for that exact path", async () => {
+  const map = "https://example.com/old-sitemap.xml";
+  const calls = mockGoogle({
+    ...oneSite,
+    [`GET /sites/${encodeURIComponent(SITE)}/sitemaps`]: { sitemap: [{ path: map }, { path: "https://example.com/sitemap.xml" }] },
+    [`DELETE /sites/${encodeURIComponent(SITE)}/sitemaps/${encodeURIComponent(map)}`]: { __status: 204 },
+  });
+  const output = await sitemapsCommand(["remove", map]);
+  assert.equal(output.removed, true);
+  assert.match(output.help.join(" "), /sitemaps submit/);
+  const deletes = calls.filter((call) => call.method === "DELETE");
+  assert.equal(deletes.length, 1);
+  assert.ok(deletes[0].path.endsWith(encodeURIComponent(map)));
+});
+
+test("removing a sitemap that is not listed is a no-op with no DELETE", async () => {
+  const calls = mockGoogle({
+    ...oneSite,
+    [`GET /sites/${encodeURIComponent(SITE)}/sitemaps`]: { sitemap: [{ path: "https://example.com/sitemap.xml" }] },
+  });
+  const output = await sitemapsCommand(["remove", "https://example.com/sitemap.xm"]);
+  assert.equal(output.unchanged, true);
+  assert.match(output.note, /no-op/);
+  assert.equal(calls.filter((call) => call.method === "DELETE").length, 0);
+});
+
+test("a sitemap is removed only by its full URL", async () => {
+  mockGoogle(oneSite);
+  await assert.rejects(() => sitemapsCommand(["remove", "/sitemap.xml"]), (error) => {
+    assert.equal(error.code, "VALIDATION_ERROR");
+    return true;
+  });
+});
+
 test("a sitemap must be a full URL", async () => {
   mockGoogle(oneSite);
   await assert.rejects(() => sitemapsCommand(["submit", "/sitemap.xml"]), (error) => {

@@ -42,6 +42,13 @@ const HELP = {
     usage: `${BIN} sitemaps submit <url> [--site <property>]`,
     examples: [`${BIN} sitemaps submit https://example.com/sitemap.xml`],
   }),
+  remove: helpFor({
+    command: "sitemaps remove",
+    description:
+      "Remove one submitted sitemap by its exact URL (idempotent; pages stay indexed, resubmit to undo)",
+    usage: `${BIN} sitemaps remove <url> [--site <property>]`,
+    examples: [`${BIN} sitemaps remove https://example.com/old-sitemap.xml`],
+  }),
 };
 
 async function sitesList(argv) {
@@ -266,14 +273,55 @@ async function sitemapsSubmit(argv) {
   };
 }
 
+async function sitemapsRemove(argv) {
+  if (wantsHelp(argv)) return HELP.remove;
+  const { values, positionals } = parse(argv, { command: "sitemaps remove" });
+  const url = required(
+    positionals[0],
+    "<url>",
+    "sitemaps remove",
+    `${BIN} sitemaps remove https://example.com/old-sitemap.xml`,
+  );
+  if (!/^https?:\/\//.test(url)) {
+    throw new AxiError("a sitemap must be removed by its full URL", "VALIDATION_ERROR", [
+      `Run \`${BIN} sitemaps\` to copy the exact path`,
+    ]);
+  }
+  const site = await resolveSite(values.site);
+
+  // Only an exact listed path is deleted: no patterns, no "all", so a typo
+  // reports not-found instead of removing the wrong sitemap.
+  const existing = await gsc(sitePath(site, "/sitemaps"), {});
+  const listed = (existing.sitemap ?? []).some((entry) => entry.path === url);
+  if (!listed) {
+    return {
+      site,
+      sitemap: url,
+      unchanged: true,
+      note: "not submitted for this property (no-op)",
+      help: [`Run \`${BIN} sitemaps\` to see the exact paths`],
+    };
+  }
+
+  await gsc(sitePath(site, `/sitemaps/${encodeURIComponent(url)}`), { method: "DELETE", write: true });
+  return {
+    site,
+    sitemap: url,
+    removed: true,
+    note: "pages it listed stay indexed; Google stops reading this file",
+    help: [`Run \`${BIN} sitemaps submit ${url}\` to undo`],
+  };
+}
+
 export const sitemapsCommand = makeDispatcher(
   "sitemaps",
-  { list: sitemapsList, submit: sitemapsSubmit },
+  { list: sitemapsList, submit: sitemapsSubmit, remove: sitemapsRemove },
   {
     fallback: "list",
     summary: {
       list: "Submitted sitemaps and their read status (default)",
       submit: "Submit a sitemap (idempotent)",
+      remove: "Remove one sitemap by exact URL (idempotent)",
     },
   },
 );

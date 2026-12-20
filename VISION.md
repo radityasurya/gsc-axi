@@ -30,8 +30,10 @@ It owns four things raw API calls do not:
 
 ## What it deliberately does not do
 
-- **No deletion.** No removing properties, no deleting sitemaps. Both are one API call away
-  and neither belongs on an agent's trigger.
+- **No property removal.** Removing a property is one API call away and does not belong on an
+  agent's trigger. Sitemap removal is allowed, narrowly: one exact URL that is already listed,
+  no patterns and no "remove all". It does not deindex pages and resubmitting undoes it, while
+  stale sitemaps with errors otherwise pile up with no way to clear them from the shell.
 - **No indexing API.** Requesting indexation is rate-limited, abusable, and only supported for
   job postings and livestreams — the thing people actually want it for is not what it does.
 - **No credential minting from nothing.** The service account key or refresh token comes from

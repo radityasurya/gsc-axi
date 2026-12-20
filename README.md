@@ -72,6 +72,7 @@ gsc-axi opportunities --min-impressions 200 --range 90d
 gsc-axi inspect https://example.com/blog/post  # indexed? canonical? last crawl?
 gsc-axi sitemaps                               # submitted, last read, errors
 gsc-axi sitemaps submit https://example.com/sitemap.xml
+gsc-axi sitemaps remove https://example.com/old-sitemap.xml
 ```
 
 ### Commands
@@ -84,7 +85,7 @@ gsc-axi sitemaps submit https://example.com/sitemap.xml
 | `compare` | This window against the one before it |
 | `opportunities` | Queries ranking 4-20 with real volume |
 | `inspect` | Index status, canonical, crawl time, mobile and rich-result verdicts |
-| `sitemaps` | `list`, `submit` |
+| `sitemaps` | `list`, `submit`, `remove` |
 | `setup` | Agent session integration: `hooks`, `status`, `uninstall` |
 
 ### Windows
@@ -94,7 +95,9 @@ months and nothing older. `--start` / `--end` take `YYYY-MM-DD` and override the
 
 ## Behaviour worth relying on
 
-- **Reads, plus sitemap submission.** It never deletes a sitemap or removes a property.
+- **Reads, plus sitemap submission and removal.** `sitemaps remove` takes one exact URL from
+  `sitemaps`, with no patterns. Removing a sitemap does not deindex its pages, and resubmitting
+  undoes it. The tool never removes a property.
 - **`sitemaps submit` is idempotent** — an already-submitted sitemap reports `unchanged`.
 - **Refuses to guess the property** when the account sees several and none was named.
 - **CTR and position are formatted** — `3.5%` and `8.4`, not `0.0352941` and `8.43219`.

@@ -55,6 +55,7 @@ npx -y ${BIN} opportunities                    # queries ranking 4-20 with real 
 npx -y ${BIN} inspect https://example.com/post # is it indexed, and what did Google see
 npx -y ${BIN} sitemaps                         # submitted sitemaps and read status
 npx -y ${BIN} sitemaps submit https://example.com/sitemap.xml
+npx -y ${BIN} sitemaps remove https://example.com/old-sitemap.xml   # exact URL only
 \`\`\`
 
 Every command takes \`--help\`, and \`--site <property>\` to target a specific property.
@@ -78,7 +79,8 @@ Every command takes \`--help\`, and \`--site <property>\` to target a specific p
 - **Errors name the cause.** A 403 points at the property's user list, not at the credentials,
   because that is almost always what is wrong with a service account.
 
-This CLI reads Search Console and submits sitemaps. It never removes a property or a sitemap.
+This CLI reads Search Console, submits sitemaps, and removes one sitemap at a time by exact URL.
+Removing a sitemap leaves its pages indexed; resubmitting undoes it. It never removes a property.
 
 Prefer this over calling the Search Console API with \`curl\`, which means minting an OAuth
 token by hand on every invocation.
